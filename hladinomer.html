@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroLevel – Hladinoměr pro cisterny a nádrže</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --surface: #111720;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #ff6b00;
+    --green: #00ff88;
+    --yellow: #ffd600;
+    --red: #ff3b3b;
+    --text: #c8d8e8;
+    --muted: #5a7a8a;
+    --white: #f0f8ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 40px;
+    background: rgba(10,14,20,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 3px;
+    color: var(--white);
+  }
+  .logo span { color: var(--accent); }
+
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .5px;
+    transition: color .2s;
+  }
+  nav a:hover { color: var(--accent); }
+
+  .nav-links { display: flex; gap: 32px; }
+
+  .nav-cta {
+    background: var(--accent);
+    color: var(--bg) !important;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-weight: 600 !important;
+  }
+  .nav-cta:hover { background: #33ddff !important; color: var(--bg) !important; }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 120px 40px 80px;
+    max-width: 1200px;
+    margin: 0 auto;
+    gap: 60px;
+  }
+
+  .hero-text { flex: 1; z-index: 1; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,.1);
+    border: 1px solid rgba(0,212,255,.3);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    animation: fadeUp .6s ease both;
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.8); }
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(54px, 7vw, 96px);
+    line-height: .95;
+    letter-spacing: 2px;
+    color: var(--white);
+    animation: fadeUp .6s .1s ease both;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero-sub {
+    margin-top: 24px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 480px;
+    animation: fadeUp .6s .2s ease both;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+    animation: fadeUp .6s .3s ease both;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    padding: 14px 32px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 16px;
+    text-decoration: none;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { background: #33ddff; transform: translateY(-2px); }
+
+  .btn-secondary {
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 14px 32px;
+    border-radius: 4px;
+    font-weight: 500;
+    font-size: 16px;
+    text-decoration: none;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── TANK VISUALIZER ── */
+  .hero-visual {
+    flex: 0 0 340px;
+    z-index: 1;
+    animation: fadeUp .6s .2s ease both;
+  }
+
+  .tank-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1.4;
+  }
+
+  .tank-container {
+    width: 160px;
+    height: 280px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    background: var(--surface);
+    box-shadow: 0 0 40px rgba(0,212,255,.08), inset 0 0 20px rgba(0,0,0,.5);
+  }
+
+  .tank-fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(180deg, rgba(0,212,255,.6) 0%, rgba(0,100,180,.8) 100%);
+    animation: fillUp 3s ease-in-out forwards, wavey 4s 3s ease-in-out infinite;
+    border-radius: 0 0 10px 10px;
+  }
+
+  @keyframes fillUp {
+    from { height: 5%; }
+    to { height: 73%; }
+  }
+  @keyframes wavey {
+    0%, 100% { clip-path: polygon(0 5%, 25% 0%, 50% 5%, 75% 0%, 100% 5%, 100% 100%, 0 100%); }
+    50% { clip-path: polygon(0 0%, 25% 5%, 50% 0%, 75% 5%, 100% 0%, 100% 100%, 0 100%); }
+  }
+
+  .tank-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--white);
+    text-shadow: 0 2px 8px rgba(0,0,0,.8);
+    z-index: 2;
+    animation: countUp 3s ease-in-out forwards;
+  }
+
+  @keyframes countUp {
+    from { content: '0%'; }
+  }
+
+  .led-strip {
+    position: absolute;
+    right: -28px;
+    top: 0; bottom: 0;
+    width: 16px;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+
+  .led {
+    flex: 1;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background .3s;
+  }
+
+  /* LED colors animated */
+  .led.on-green { background: var(--green); box-shadow: 0 0 8px var(--green); animation: ledOn .1s ease both; }
+  .led.on-yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); animation: ledOn .1s ease both; }
+  .led.on-red { background: var(--red); box-shadow: 0 0 8px var(--red); animation: ledOn .1s ease both; }
+
+  @keyframes ledOn { from { opacity: 0; } to { opacity: 1; } }
+
+  .tank-pipe {
+    position: absolute;
+    left: 50%;
+    bottom: -30px;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 34px;
+    background: var(--border);
+    border-radius: 0 0 4px 4px;
+  }
+
+  .wireless-signal {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .signal-bar {
+    width: 4px;
+    background: var(--accent);
+    border-radius: 2px;
+    opacity: .3;
+  }
+  .signal-bar:nth-child(1) { height: 8px; opacity: 1; animation: signalPulse 1.5s .0s infinite; }
+  .signal-bar:nth-child(2) { height: 14px; opacity: .7; animation: signalPulse 1.5s .2s infinite; }
+  .signal-bar:nth-child(3) { height: 20px; opacity: .4; animation: signalPulse 1.5s .4s infinite; }
+  .signal-bar:nth-child(4) { height: 26px; animation: signalPulse 1.5s .6s infinite; }
+
+  @keyframes signalPulse {
+    0%, 100% { opacity: .2; }
+    50% { opacity: 1; }
+  }
+
+  /* ── STATS ── */
+  .stats-bar {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 40px;
+  }
+  .stats-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-around;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: .5px;
+  }
+
+  /* ── SECTIONS ── */
+  section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 80px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 60px);
+    letter-spacing: 2px;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+
+  .section-sub {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 60px;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 2px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .step {
+    background: var(--surface);
+    padding: 36px 28px;
+    position: relative;
+    transition: background .2s;
+  }
+  .step:hover { background: #161f2a; }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    color: rgba(0,212,255,.08);
+    line-height: 1;
+    position: absolute;
+    top: 16px; right: 20px;
+  }
+
+  .step-icon {
+    width: 44px;
+    height: 44px;
+    background: rgba(0,212,255,.1);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 20px;
+  }
+
+  .step h3 {
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--white);
+    margin-bottom: 10px;
+  }
+
+  .step p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ── FEATURES ── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 32px;
+    transition: border-color .2s, transform .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .feature-card:hover { border-color: rgba(0,212,255,.3); transform: translateY(-3px); }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon { font-size: 32px; margin-bottom: 16px; }
+
+  .feature-card h3 {
+    font-weight: 600;
+    font-size: 18px;
+    color: var(--white);
+    margin-bottom: 10px;
+  }
+
+  .feature-card p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── USE CASES ── */
+  .use-cases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+
+  .use-case {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 20px;
+    text-align: center;
+    transition: border-color .2s;
+  }
+  .use-case:hover { border-color: var(--accent); }
+
+  .use-case-icon { font-size: 36px; margin-bottom: 12px; }
+  .use-case h3 { font-size: 15px; font-weight: 600; color: var(--white); }
+
+  /* ── SPECS ── */
+  .specs-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .spec-row {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+  }
+  .spec-row:last-child { border-bottom: none; }
+
+  .spec-key {
+    flex: 0 0 260px;
+    padding: 16px 24px;
+    font-size: 14px;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+  }
+
+  .spec-val {
+    padding: 16px 24px;
+    font-size: 14px;
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  /* ── PRICING ── */
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .price-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    transition: border-color .2s;
+  }
+  .price-card.featured {
+    border-color: var(--accent);
+    position: relative;
+  }
+  .price-card.featured::before {
+    content: 'NEJPRODÁVANĚJŠÍ';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .price-card h3 {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 12px;
+    letter-spacing: .5px;
+  }
+
+  .price-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    color: var(--white);
+    line-height: 1;
+  }
+  .price-amount span {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    color: var(--muted);
+  }
+
+  .price-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  .price-includes {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .price-item {
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .price-item::before {
+    content: '✓';
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .total-box {
+    background: rgba(0,212,255,.07);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 8px;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .total-label { font-size: 16px; color: var(--muted); }
+  .total-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .total-note { font-size: 13px; color: var(--muted); }
+
+  /* ── CONTACT ── */
+  .contact-section {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 80px 40px;
+  }
+
+  .contact-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: .5px;
+  }
+
+  input, textarea, select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 16px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { height: 120px; resize: vertical; }
+  select option { background: var(--bg); }
+
+  .submit-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 14px 32px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+    width: 100%;
+  }
+  .submit-btn:hover { background: #33ddff; transform: translateY(-2px); }
+
+  .contact-info { display: flex; flex-direction: column; gap: 32px; }
+
+  .contact-item h4 {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .contact-item a, .contact-item p {
+    font-size: 17px;
+    color: var(--white);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .contact-item a:hover { color: var(--accent); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 40px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    nav { padding: 14px 20px; }
+    .nav-links { display: none; }
+    .hero { flex-direction: column; padding: 100px 20px 60px; gap: 40px; }
+    .hero-visual { flex: none; width: 100%; }
+    section { padding: 60px 20px; }
+    .features-grid { grid-template-columns: 1fr; }
+    .contact-inner { grid-template-columns: 1fr; gap: 40px; }
+    .stats-bar { padding: 24px 20px; }
+    .spec-key { flex: 0 0 160px; }
+    .total-box { flex-direction: column; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Hydro<span>Level</span></div>
+  <div class="nav-links">
+    <a href="#jak-funguje">Jak funguje</a>
+    <a href="#vlastnosti">Vlastnosti</a>
+    <a href="#pouziti">Použití</a>
+    <a href="#cenik">Ceník</a>
+    <a href="#kontakt" class="nav-cta">Objednat</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div style="position:relative; z-index:1;">
+<div class="hero">
+  <div class="hero-text">
+    <div class="hero-badge">Česká výroba · Ihned k dodání</div>
+    <h1>Vždy víte,<em>kolik vody máte.</em></h1>
+    <p class="hero-sub">
+      Bezdrátový hladinoměr pro cisterny, studny a nádrže. Do nádrže vede pouze plastová hadička – žádný senzor, žádná koroze, žádné problémy.
+    </p>
+    <div class="hero-actions">
+      <a href="#kontakt" class="btn-primary">→ Mám zájem</a>
+      <a href="#jak-funguje" class="btn-secondary">Jak to funguje</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="tank-wrap">
+      <div style="position:relative; display:inline-block;">
+        <div class="tank-container" id="tank">
+          <div class="tank-fill" id="fill"></div>
+          <div class="tank-label" id="levelLabel">73%</div>
+        </div>
+        <div class="tank-pipe"></div>
+        <div class="led-strip" id="ledStrip">
+          <!-- LEDs generated by JS -->
+        </div>
+        <div class="wireless-signal" style="right:-60px; top:10px;">
+          <div style="display:flex;align-items:flex-end;gap:3px;height:30px;">
+            <div class="signal-bar" style="height:8px;width:4px;border-radius:2px;background:var(--accent);animation:signalPulse 1.5s 0s infinite;"></div>
+            <div class="signal-bar" style="height:14px;width:4px;border-radius:2px;background:var(--accent);animation:signalPulse 1.5s .2s infinite;"></div>
+            <div class="signal-bar" style="height:20px;width:4px;border-radius:2px;background:var(--accent);animation:signalPulse 1.5s .4s infinite;"></div>
+            <div class="signal-bar" style="height:26px;width:4px;border-radius:2px;background:var(--accent);animation:signalPulse 1.5s .6s infinite;"></div>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:4px;font-family:'DM Mono',monospace;">BEZDRÁT</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat">
+      <div class="stat-number">4 m</div>
+      <div class="stat-label">Měřící rozsah</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">1 cm</div>
+      <div class="stat-label">Přesnost měření</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">12–30V</div>
+      <div class="stat-label">Napájecí napětí</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">6 mm</div>
+      <div class="stat-label">Průměr hadičky</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number">∞</div>
+      <div class="stat-label">Kompatibilní s jakoukoli nádrží</div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section id="jak-funguje">
+  <div class="section-label">// Princip měření</div>
+  <h2>Jak to funguje</h2>
+  <p class="section-sub">Jednoduchý fyzikální princip bez pohyblivých částí. Do nádrže vede jediná plastová hadička – vše ostatní je elektronika mimo nádrž.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-icon">🧴</div>
+      <h3>Hadička v nádrži</h3>
+      <p>Do nádrže vede pouze tenká plastová hadička (Ø 6 mm). Žádný elektronický senzor uvnitř, žádná koroze, minimální údržba.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-icon">💨</div>
+      <h3>Probubláváním se měří tlak</h3>
+      <p>Vzduchová pumpa probubla hadičkou vodu a tlakové čidlo změří odpor sloupce vody. Čím vyšší hladina, tím vyšší tlak.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-icon">📡</div>
+      <h3>Bezdrátový přenos</h3>
+      <p>Data se přenáší bezdrátově do zobrazovacích jednotek. Žádné kabely přes celé vozidlo nebo budovu.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-icon">💡</div>
+      <h3>Barevné zobrazení</h3>
+      <p>LED pásky zobrazují aktuální hladinu barevně – zelená, žlutá, červená. Vidíte stav okamžitě na první pohled.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="vlastnosti">
+  <div class="section-label">// Proč HydroLevel</div>
+  <h2>Hlavní výhody</h2>
+  <p class="section-sub">Navrženo tak, aby fungovala léta bez starostí.</p>
+
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🛡️</div>
+      <h3>Odolná konstrukce</h3>
+      <p>Do nádrže vede pouze plastová hadička. Žádný elektrický prvek v kontaktu s kapalinou – žádná koroze, žádné zkraty, žádné selhání senzoru.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📶</div>
+      <h3>Plně bezdrátové</h3>
+      <p>Komunikace mezi jednotkami probíhá bezdrátově. Instalace je výrazně jednodušší – žádné vrtání otvorů pro kabely přes celé auto nebo budovu.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎨</div>
+      <h3>Intuitivní LED displej</h3>
+      <p>Metrové LED pásky na boku vozidla ukazují hladinu barevně. Zelená = dost vody, žlutá = pozor, červená = doplnit. Viditelné z dálky celou četou.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔧</div>
+      <h3>Snadná kalibrace</h3>
+      <p>Dvěma tlačítky nastavíte 0 % a 100 % pro vaši konkrétní nádrž. Funguje pro jakýkoli objem a tvar cisterny nebo nádrže.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🚗</div>
+      <h3>Kabinový displej</h3>
+      <p>Malá jednotka do kabiny s LED páskem zobrazuje hladinu přímo řidiči. Kontrola i za jízdy, bez nutnosti opustit kabinu.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Napájení 12–30V</h3>
+      <p>Kompatibilní s 12V i 24V soustavou. Připojení přímo na palubní napájení vozidla nebo klasický zdroj – bez adaptérů.</p>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="pouziti">
+  <div class="section-label">// Kde to použijete</div>
+  <h2>Použití</h2>
+  <p class="section-sub">Funguje kdekoliv, kde potřebujete znát hladinu kapaliny.</p>
+
+  <div class="use-cases">
+    <div class="use-case">
+      <div class="use-case-icon">🚒</div>
+      <h3>Hasičské CAS</h3>
+    </div>
+    <div class="use-case">
+      <div class="use-case-icon">💧</div>
+      <h3>Studny</h3>
+    </div>
+    <div class="use-case">
+      <div class="use-case-icon">🏗️</div>
+      <h3>Jímky</h3>
+    </div>
+    <div class="use-case">
+      <div class="use-case-icon">🌾</div>
+      <h3>Zemědělské nádrže</h3>
+    </div>
+    <div class="use-case">
+      <div class="use-case-icon">🏭</div>
+      <h3>Průmyslové nádrže</h3>
+    </div>
+    <div class="use-case">
+      <div class="use-case-icon">🚛</div>
+      <h3>Cisterny na vozidlech</h3>
+    </div>
+  </div>
+</section>
+
+<!-- SPECS -->
+<section>
+  <div class="section-label">// Technická specifikace</div>
+  <h2>Parametry</h2>
+  <br>
+
+  <table class="specs-table" style="border-collapse:collapse; width:100%;">
+    <tr class="spec-row">
+      <td class="spec-key">Měřící rozsah</td>
+      <td class="spec-val">1 cm – 4 m</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Napájecí napětí</td>
+      <td class="spec-val">12 – 30 V DC</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Průměr měřící hadičky</td>
+      <td class="spec-val">6 mm (vnější)</td>
+    </tr>
+   
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Komunikace</td>
+      <td class="spec-val">Bezdrátová (nRF24L01)</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Délka hadičky v balení</td>
+      <td class="spec-val">25 m</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Délka napájecích kabelů</td>
+      <td class="spec-val">2 m (ke každé jednotce)</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Kompatibilní nádrže</td>
+      <td class="spec-val">Jakýkoli tvar a objem</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Kalibrace</td>
+      <td class="spec-val">Dvoutlačítková (0 % / 100 %)</td>
+    </tr>
+    <tr class="spec-row">
+      <td class="spec-key">Výroba</td>
+      <td class="spec-val">Česká republika</td>
+    </tr>
+  </table>
+</section>
+
+<!-- PRICING -->
+<section id="cenik">
+  <div class="section-label">// Ceník</div>
+  <h2>Ceny</h2>
+  <p class="section-sub">Kupujte jen to, co potřebujete. Nebo vezměte kompletní sadu a ušetřete čas.</p>
+
+  <div class="pricing-grid">
+    <div class="price-card featured">
+      <h3>HLAVNÍ JEDNOTKA</h3>
+      <div class="price-amount">4 900 <span>Kč</span></div>
+      <div class="price-desc">Srdce systému – měření a vysílání</div>
+      <div class="price-includes">
+        <div class="price-item">Vysílací jednotka s čidlem</div>
+        <div class="price-item">25 m plastové hadičky</div>
+        <div class="price-item">2 m napájecí kabel</div>
+        <div class="price-item">Kalibrace 2 tlačítky</div>
+      </div>
+    </div>
+
+    <div class="price-card">
+      <h3>KABINOVÁ JEDNOTKA</h3>
+      <div class="price-amount">1 800 <span>Kč</span></div>
+      <div class="price-desc">Zobrazení hladiny přímo pro řidiče</div>
+      <div class="price-includes">
+        <div class="price-item">Přijímací jednotka s LED páskem</div>
+        <div class="price-item">Montáž do kabiny vozidla</div>
+        <div class="price-item">2 m napájecí kabel</div>
+      </div>
+    </div>
+
+    <div class="price-card">
+      <h3>LED PANEL JEDNOTKA</h3>
+      <div class="price-amount">1 400 <span>Kč</span></div>
+      <div class="price-desc">Pro připojení dvou LED lišt na bok auta</div>
+      <div class="price-includes">
+        <div class="price-item">Přijímač pro 2× LED lišta</div>
+        <div class="price-item">2 m napájecí kabel</div>
+      </div>
+    </div>
+
+    <div class="price-card">
+      <h3>LED PANEL 1 M</h3>
+      <div class="price-amount">510 <span>Kč</span></div>
+      <div class="price-desc">Hliníková lišta s LED páskem</div>
+      <div class="price-includes">
+        <div class="price-item">1 m hliníková lišta</div>
+        <div class="price-item">LED pásek uvnitř</div>
+        <div class="price-item">2 m připojovací kabel</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="total-box">
+    <div>
+      <div class="total-label">Kompletní sada pro jedno vozidlo</div>
+      <div class="total-note">Hlavní jednotka + kabinový displej + LED panel jednotka + 2× LED panel</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="total-price">6 820 Kč</div>
+      <div class="total-note" style="color:var(--accent);">Možnost složení dle potřeb</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<div class="contact-section" id="kontakt">
+  <div class="contact-inner">
+    <div>
+      <div class="section-label">// Kontakt</div>
+      <h2>Máte zájem?</h2>
+      <p class="section-sub">Napište nám. Odpovíme zpravidla do 24 hodin a domluvíme se na detailech.</p>
+
+      <div class="contact-info">
+        <div class="contact-item">
+          <h4>Email</h4>
+          <a href="mailto:tomas.zach05@gmail.com">tomas.zach05@gmail.com</a>
+        </div>
+        <div class="contact-item">
+          <h4>Výroba</h4>
+          <p>Česká republika</p>
+        </div>
+        <div class="contact-item">
+          <h4>Dodání</h4>
+          <p>Osobní předání nebo zásilkovna</p>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="contact-form">
+        <div class="form-group">
+          <label>JMÉNO</label>
+          <input type="text" placeholder="Tomáš Novák">
+        </div>
+        <div class="form-group">
+          <label>EMAIL</label>
+          <input type="email" placeholder="vas@email.cz">
+        </div>
+        <div class="form-group">
+          <label>POUŽITÍ</label>
+          <select>
+            <option>Hasičské vozidlo (CAS)</option>
+            <option>Studna</option>
+            <option>Jímka</option>
+            <option>Zemědělská nádrž</option>
+            <option>Jiné</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ZPRÁVA</label>
+          <textarea placeholder="Popište vaši situaci – jaký typ nádrže, objem, kde je umístěna..."></textarea>
+        </div>
+        <button class="submit-btn" onclick="handleSubmit()">Odeslat poptávku →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>© 2026 HydroLevel · Tomáš Zach · Česká republika · <a href="mailto:tomas.zach05@gmail.com" style="color:var(--muted);">tomas.zach05@gmail.com</a></p>
+</footer>
+
+<script>
+  // Generate LED strip
+  const ledStrip = document.getElementById('ledStrip');
+  const numLeds = 20;
+  const filledLeds = Math.round(0.73 * numLeds);
+
+  for (let i = 0; i < numLeds; i++) {
+    const led = document.createElement('div');
+    led.className = 'led';
+    led.style.animationDelay = (i * 0.1) + 's';
+    ledStrip.appendChild(led);
+  }
+
+  // Animate LEDs after fill animation
+  setTimeout(() => {
+    const leds = ledStrip.querySelectorAll('.led');
+    leds.forEach((led, i) => {
+      if (i < filledLeds) {
+        setTimeout(() => {
+          const pct = i / numLeds;
+          if (pct < 0.3) led.className = 'led on-red';
+          else if (pct < 0.6) led.className = 'led on-yellow';
+          else led.className = 'led on-green';
+        }, i * 60);
+      }
+    });
+  }, 3000);
+
+  // Animate level counter
+  const label = document.getElementById('levelLabel');
+  let start = 0;
+  const end = 73;
+  const duration = 3000;
+  const step = (end / duration) * 16;
+  let current = 0;
+
+  const counter = setInterval(() => {
+    current = Math.min(current + step, end);
+    label.textContent = Math.round(current) + '%';
+    if (current >= end) clearInterval(counter);
+  }, 16);
+
+  // Form submit (placeholder)
+  function handleSubmit() {
+    const btn = document.querySelector('.submit-btn');
+    btn.textContent = '✓ Odesláno – ozveme se brzy!';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#0a0e14';
+    setTimeout(() => {
+      window.location.href = 'mailto:tomas.zach05@gmail.com?subject=Poptávka HydroLevel&body=Dobrý den, mám zájem o hladinoměr HydroLevel.';
+    }, 800);
+  }
+
+  // Smooth reveal on scroll
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.feature-card, .step, .use-case, .price-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(20px)';
+    el.style.transition = 'opacity .5s ease, transform .5s ease';
+    observer.observe(el);
+  });
+</script>
+
+</body>
+</html>
